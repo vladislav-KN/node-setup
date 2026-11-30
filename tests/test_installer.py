@@ -83,6 +83,13 @@ class InstallerTests(unittest.TestCase):
                 self.assertNotIn("ports", document["services"]["caddy"])
                 self.assertEqual(document["services"]["caddy"]["network_mode"], "host")
 
+    def test_direct_tls_certificate_mount_and_udp_firewall(self):
+        for cfg in (settings(), settings(tls_mode="cloudflare", cloudflare_token="C" * 40)):
+            volumes = installer.compose_config(cfg)["services"]["remnanode"]["volumes"]
+            self.assertIn("./caddy/data/caddy/certificates:/certificates:ro", volumes)
+        self.assertEqual(installer.firewall_ports(settings(ssh_port=2223)),
+                         ["80/tcp", "443/tcp", "2222/tcp", "2223/tcp", "443/udp"])
+
     def test_secrets_are_not_shell_evaluated_and_round_trip(self):
         with tempfile.TemporaryDirectory(dir=ROOT.parent) as folder:
             path = Path(folder) / ".env"
