@@ -45,7 +45,7 @@ The installer does not create your complete Xray profile. Configure it in the Re
 * REALITY target `/dev/shm/nginx.sock`, `xver: 1`, server name equal to your domain.
 * XHTTP inbound socket `/dev/shm/xrxh.socket`, path equal to the chosen XHTTP path.
 * gRPC inbound socket `/dev/shm/grpc.socket`, service path equal to the chosen gRPC path.
-* TLS termination and public certificate renewal belong to Caddy. The cleartext XHTTP/gRPC backends do not need certificate mounts. Old `/etc/nginx/certs` paths are not generated for direct-TLS profiles.
+* TLS termination and public certificate renewal belong to Caddy. The cleartext XHTTP/gRPC backends do not need certificate mounts. For direct-TLS profiles such as Hysteria2, Caddy's certificate directory is mounted read-only at `/certificates` in Remnanode. Set `certificateFile` and `keyFile` to the domain's actual `.crt` and `.key` paths beneath that directory (for example `/certificates/acme-v02.api.letsencrypt.org-directory/node.example.com/node.example.com.crt` and the matching `.key`). Old `/etc/nginx/certs` paths are not generated. Caddy renews the files; verify that Xray reloads renewed certificates and restart the node if necessary.
 
 ## Certificates
 
@@ -68,11 +68,12 @@ For REALITY, keep the node's DNS record **DNS only** in Cloudflare: DNS-01 valid
 | --- | --- |
 | TCP 80 | Caddy validation / redirect |
 | TCP 443 | Xray, configured in the panel |
+| UDP 443 | Hysteria2, configured in the panel |
 | TCP 2222 | Remnanode API |
 | `127.0.0.1:8080` | Cover backend; not publicly published |
 | Configured SSH port | Preserved in UFW |
 
-The installer adds UFW allow rules for SSH, 80, 443 and 2222, then enables UFW without resetting existing rules. Caddy's admin API uses a private Unix socket inside its container.
+The installer adds UFW allow rules for SSH, TCP 80/443/2222 and UDP 443, then enables UFW without resetting existing rules. Caddy's admin API uses a private Unix socket inside its container.
 
 ```bash
 sudo docker compose -f /opt/remnanode/compose.json ps
