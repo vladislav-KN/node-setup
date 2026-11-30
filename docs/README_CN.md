@@ -26,7 +26,7 @@ sudo bash install.sh
 
 REALITY 的 DNS 记录应设为 Cloudflare **DNS only**。DNS-01 不会让 REALITY 支持 Cloudflare HTTP 代理。Caddy 自动签发和续期证书，无需 Certbot、acme.sh 或证书 cron 任务。
 
-完整 Xray 配置仍需在 Remnawave 面板设置。内部 XHTTP/gRPC 套接字不使用 TLS；旧 `/etc/nginx/certs` 路径不再生成。
+完整 Xray 配置仍需在 Remnawave 面板设置。内部 XHTTP/gRPC 套接字不使用 TLS；对于 Hysteria2 等直接 TLS 配置，Caddy 证书目录以只读方式挂载到 Remnanode 的 `/certificates`，请在面板中指定实际的 `.crt` 和 `.key` 路径。旧 `/etc/nginx/certs` 路径不再生成。续期后请确认 Xray 已重新加载证书，必要时重启节点。
 
 ## 文件和管理
 
@@ -36,7 +36,7 @@ REALITY 的 DNS 记录应设为 Cloudflare **DNS only**。DNS-01 不会让 REALI
 * `/opt/remnanode/reality-target.json`：REALITY 目标片段。
 * 安装器旁的 `.env`：私有安装设置。
 
-UFW 保留现有规则，添加 SSH、80、443、2222 的 TCP 规则并启用。Caddy 管理接口使用容器内部 Unix 套接字。
+UFW 保留现有规则，添加 SSH、80、443、2222 的 TCP 规则及 Hysteria2 的 UDP 443 规则并启用。Caddy 管理接口使用容器内部 Unix 套接字。
 
 ```bash
 sudo docker compose -f /opt/remnanode/compose.json ps
