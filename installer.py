@@ -261,7 +261,8 @@ def compose_config(settings):
         "remnanode": {
             "image": NODE_IMAGE, "container_name": "remnanode", "hostname": "remnanode",
             "restart": "always", "network_mode": "host", "cap_add": ["NET_ADMIN"],
-            "volumes": ["/dev/shm:/dev/shm:rw", "/var/log/remnanode:/var/log/remnanode"],
+            "volumes": ["/dev/shm:/dev/shm:rw", "/var/log/remnanode:/var/log/remnanode",
+                         "./caddy/data/caddy/certificates:/certificates:ro"],
             "ulimits": {"nofile": {"soft": 1048576, "hard": 1048576}},
             "environment": {"NODE_PORT": "2222", "SECRET_KEY": settings.secret_key.replace("$", "$$")},
         },
@@ -368,6 +369,10 @@ def wait_for_tls(settings, timeout=300):
     raise InstallError("TLS/cover check timed out. Check domain A/AAAA records and port 80, or use Cloudflare DNS mode. Existing generated files and certificate data were retained.")
 
 
+def firewall_ports(settings):
+    return [str(port) + "/tcp" for port in sorted({settings.ssh_port, 80, 443, 2222})] + ["443/udp"]
+
+
 def install(settings, env_path):
     if sys.platform != "linux" or not hasattr(os, "geteuid") or os.geteuid() != 0:
         raise InstallError("Installation requires Linux and root. Use --render-only for an unprivileged preview.")
@@ -416,8 +421,8 @@ def install(settings, env_path):
         write_private("/etc/sysctl.d/99-remnanode-bbr.conf",
                       "net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\n")
         command(["sysctl", "--system"], capture=True)
-    for port in sorted({settings.ssh_port, 80, 443, 2222}):
-        command(["ufw", "allow", str(port) + "/tcp"])
+    for port in firewall_ports(settings):
+        command(["ufw", "allow", port])
     command(["ufw", "--force", "enable"])
     command(base + ["up", "-d", "cover", "caddy"])
     command(base + ["exec", "-T", "caddy", "caddy", "reload",
